@@ -1,0 +1,45 @@
+{% load static %}
+<form method="get" action="{{ search_action }}" class="space-y-6">
+  <input type="hidden" name="q" value="{{ query|default:'' }}">
+
+  <!-- 📅 DATE FILTER -->
+  <div>
+    <h3 class="text-lg font-bold text-green-900 mb-2">Dates</h3>
+    <ul class="space-y-2 text-green-800">
+      {% for yr in year_range_counts %}
+        <li>
+          <label class="flex items-center space-x-2 px-2 py-1 rounded hover:bg-green-100">
+            <input type="checkbox" name="years" value="{{ yr.value }}"
+                   {% if selected_years and yr.value in selected_years %}checked{% endif %}>
+            <span>{{ yr.label }} ({{ yr.count }})</span>
+          </label>
+        </li>
+      {% empty %}
+        <li class="px-2 py-1 text-gray-500">No years found</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <!-- 🏫 DEPARTMENT FILTER -->
+  <div>
+    <h3 class="text-lg font-bold text-green-900 mb-2">Departments</h3>
+    <ul class="space-y-2 text-green-800">
+      {% for dept in department_counts %}
+        <li>
+          <label class="flex items-center space-x-2 px-2 py-1 rounded hover:bg-green-100">
+            <input type="checkbox" name="departments" value="{{ dept.program__name }}"
+                   {% if selected_departments and dept.program__name in selected_departments %}checked{% endif %}>
+            <span>{{ dept.program__name }} ({{ dept.count }})</span>
+          </label>
+        </li>
+      {% empty %}
+        <li class="px-2 py-1 text-gray-500">No departments found</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <button type="submit"
+          class="w-full bg-green-900 text-white px-4 py-2 rounded-md hover:bg-green-700">
+    Apply filters
+  </button>
+</form>

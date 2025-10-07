@@ -1,0 +1,170 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <title>Landing Page</title>
+</head>
+<body class="bg-white font-sans">
+
+
+<!-- Nbar -->
+<header class="bg-green-900 text-white">
+  <div class="w-full flex justify-between items-center py-4 px-4">
+    <div class="flex items-center space-x-3">
+      <img src="{% static 'users/images/logo.jpg' %}" alt="Logo" class="h-14 w-14 rounded-full">
+      <span class="text-2xl font-bold leading-tight">GRADUATE<br>STUDIES</span>
+    </div>
+    
+   
+<nav class="flex space-x-7 text-2xl font-medium ml-auto">
+  <a href="#aboutus" class="hover:underline">About us</a>
+  <a href="{% url 'login' %}" class="hover:underline">Log in</a>
+  <a href="{% url 'signup' %}" class="hover:underline">Sign up</a>
+</nav>
+
+    
+  </div>
+</header>
+
+
+
+<!--Sbar-->
+<section class="relative flex justify-center py-[50px]">
+  <div class="relative w-[calc(100%-60px)] mx-auto rounded-lg shadow-lg overflow-hidden">
+
+    <img src="{% static 'users/images/bgpsau.jpg' %}" 
+         alt="Landing Background" 
+         class="w-full h-[750px] object-cover">
+
+   <div class="absolute inset-0 flex items-center justify-center bg-black/50">
+
+      <div class="flex items-center w-full max-w-6xl bg-green-900/80 rounded-lg px-6 py-6 gap-6">
+        <h1 class="text-2xl md:text-4xl font-bold text-yellow-400 whitespace-nowrap">
+          RESEARCH REPOSITORY
+        </h1>
+
+        <form method="get" action="{% url 'thesis:search_thesis' %}" class="flex flex-grow">
+          <input type="text" name="q" placeholder="type here"
+              class="flex-grow px-5 py-3 text-lg rounded-l-md focus:outline-none text-black bg-white">
+          <button type="submit" 
+              class="bg-green-900 text-white px-8 py-3 text-lg font-semibold rounded-r-md">
+              Search
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+  <div class="max-w-6xl mx-auto py-8">
+    <!-- S-Results-->
+    {% if query %}
+      <h1 class="text-3xl font-bold mb-6">Search Results for "{{ query }}"</h1>
+      {% if results %}
+        <div class="grid grid-cols-1 gap-6">
+          {% for item in results %}
+            <div class="bg-white shadow-lg p-6 rounded-lg border border-gray-200">
+              <h2 class="text-2xl font-semibold text-green-900">{{ item.obj.title }}</h2>
+              <p class="text-gray-700 mt-1">
+                Author: <span class="font-medium">{{ item.obj.author }}</span>
+              </p>
+              <p class="text-gray-600 mt-2">{{ item.preview }}</p>
+              <p class="text-sm text-gray-500 mt-2">
+                🔍 Similarity: <span class="font-semibold">{{ item.similarity }}</span>
+              </p>
+              <button
+                onclick="openModal({{ item.obj.pk }})"
+                class="inline-block mt-4 bg-green-900 text-white px-4 py-2 rounded-md hover:bg-green-700">
+                Read More
+              </button>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-gray-600">No theses found for your search.</p>
+      {% endif %}
+    {% endif %}
+  </div>
+
+  <!-- Modal -->
+  <div id="thesisModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+    <div class="bg-white w-10/12 h-5/6 rounded-lg overflow-hidden shadow-lg flex">
+      <div class="w-3/4 p-8 overflow-y-auto">
+        <div id="modalContent">
+          <h2 class="text-3xl font-bold text-green-900 mb-2" id="modalTitle"></h2>
+          <p class="text-sm text-gray-500 mb-4" id="modalMeta"></p>
+          <h3 class="text-xl font-semibold">Author(s)</h3>
+          <p class="text-gray-700 mb-4" id="modalAuthors"></p>
+          <h3 class="text-xl font-semibold">Abstract</h3>
+          <p id="modalAbstractPreview" class="text-gray-700"></p>
+          <div id="modalAbstractMore" class="relative mt-2 hidden">
+            <p id="modalAbstractRest" class="text-gray-700 blur-sm select-none"></p>
+            <div class="absolute inset-0 bg-gradient-to-t from-white/95 to-transparent pointer-events-none"></div>
+            <div class="absolute inset-x-0 bottom-2 flex justify-center">
+              <button
+                onclick="window.location.href='{% url 'signup' %}'"
+                class="bg-green-900 text-white px-4 py-2 rounded-md hover:bg-green-700">
+                Sign up to read more
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <button onclick="closeModal()" class="absolute top-4 right-6 text-white text-2xl">&times;</button>
+  </div>
+
+  <script>
+    function splitAbstract(abstract) {
+      if (!abstract) return { preview: "", rest: "" };
+      const sentences = abstract.split(/(?<=[.!?])\s+/);
+      if (sentences.length >= 2) {
+        return { preview: sentences.slice(0,2).join(" "), rest: sentences.slice(2).join(" ") };
+      }
+      const words = abstract.trim().split(/\s+/);
+      return { preview: words.slice(0,30).join(" "), rest: words.slice(30).join(" ") };
+    }
+
+    function openModal(pk) {
+      fetch(`/thesis/api/${pk}/`)
+        .then(res => res.json())
+        .then(data => {
+          document.getElementById("modalTitle").innerText = data.title || "";
+          document.getElementById("modalMeta").innerText = `Field: ${data.field || "—"} | Published: ${data.date || "—"}`;
+          document.getElementById("modalAuthors").innerText = data.author || "";
+
+          const { preview, rest } = splitAbstract(data.abstract || "");
+          document.getElementById("modalAbstractPreview").innerText = preview;
+
+          const moreWrap = document.getElementById("modalAbstractMore");
+          const restEl = document.getElementById("modalAbstractRest");
+          if (rest && rest.trim().length > 0) {
+            restEl.innerText = rest;
+            moreWrap.classList.remove("hidden");
+          } else {
+            restEl.innerText = "";
+            moreWrap.classList.add("hidden");
+          }
+
+          const modal = document.getElementById("thesisModal");
+          modal.classList.remove("hidden");
+          modal.classList.add("flex");
+        });
+    }
+
+    function closeModal() {
+      const modal = document.getElementById("thesisModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+  </script>
+
+  {% include "partials/_aboutus.html" %}
+
+</body>
+</html>

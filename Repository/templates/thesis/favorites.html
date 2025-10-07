@@ -1,0 +1,207 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <title>⭐ Favorites</title>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col">
+
+  <!-- ✅ Navbar -->
+  <nav class="bg-green-900 text-white p-4 flex justify-between items-center">
+    <div class="flex items-center gap-3">
+        <!-- Logo -->
+        <img src="{% static 'users/images/logo.jpg' %}" alt="Logo" class="h-10 w-10 rounded-full">
+        <h1 class="text-xl font-bold">Graduate Studies</h1>
+    </div>
+
+    <div class="flex items-center gap-3">
+        {% if user.is_authenticated %}
+            <a href="{% url 'home' %}" 
+               class="bg-white text-green-900 px-3 py-1 rounded hover:bg-gray-200">
+                ⬅ Back to Home
+            </a>
+            <form method="post" action="{% url 'logout' %}" class="inline">
+                {% csrf_token %}
+                <button type="submit" 
+                        class="bg-white text-green-900 px-3 py-1 rounded hover:bg-gray-200">
+                    Logout
+                </button>
+            </form>
+        {% else %}
+            <a href="{% url 'login' %}" class="mr-4">Login</a>
+            <a href="{% url 'signup' %}" class="bg-white text-green-900 px-3 py-1 rounded">Sign Up</a>
+        {% endif %}
+    </div>
+  </nav>
+
+  <!-- ✅ Main Section -->
+  <main class="flex-1 p-8">
+      <h2 class="text-2xl font-bold mb-6">⭐ My Favorites</h2>
+
+      {% if page_obj and page_obj.object_list %}
+          {# add data attributes for JS: current page and total pages #}
+          <div id="favorites-list"
+               class="grid grid-cols-1 gap-6"
+               data-page="{{ page_obj.number }}"
+               data-num-pages="{{ page_obj.paginator.num_pages }}">
+              {% for thesis in page_obj %}
+                  <div class="bg-white shadow-lg p-6 rounded-lg border border-gray-200" data-thesis-id="{{ thesis.pk }}">
+                      <h3 class="text-2xl font-semibold text-green-900">{{ thesis.title }}</h3>
+                      <p class="text-gray-700 mt-1">Author: <span class="font-medium">{{ thesis.author }}</span></p>
+                      <p class="text-gray-600 mt-2">{{ thesis.abstract|truncatewords:40 }}</p>
+                      <p class="text-sm text-gray-500 mt-2">
+                          📅 Year: <span class="font-semibold">{{ thesis.year }}</span> | 
+                          📖 Field: <span class="font-semibold">{{ thesis.program.name }}</span>
+                      </p>
+
+                      <div class="flex gap-2 mt-4">
+                          <button onclick="openModal({{ thesis.pk }})"
+                                  class="bg-green-900 text-white px-4 py-2 rounded-md hover:bg-green-700">
+                              Read More
+                          </button>
+                          <button 
+                              class="fav-btn bg-yellow-500 border border-yellow-500 text-black px-3 py-2 rounded-full"
+                              data-id="{{ thesis.pk }}">
+                              ⭐
+                          </button>
+                      </div>
+                  </div>
+              {% endfor %}
+          </div>
+
+          <!-- ✅ Pagination (every 5 items per page should be set in the view) -->
+          <div class="flex items-center justify-center gap-4 mt-6">
+              {% if page_obj.has_previous %}
+                  {% if not page_obj.has_next %}
+                      <!-- If last page (no next) make Previous green -->
+                      <a href="?page={{ page_obj.previous_page_number }}" 
+                         class="px-4 py-2 bg-green-800 text-white rounded hover:bg-green-700">
+                         « Previous
+                      </a>
+                  {% else %}
+                      <a href="?page={{ page_obj.previous_page_number }}" 
+                         class="px-4 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300">
+                         « Previous
+                      </a>
+                  {% endif %}
+              {% else %}
+                  <span class="px-4 py-2 bg-gray-200 text-gray-400 rounded cursor-not-allowed">
+                     « Previous
+                  </span>
+              {% endif %}
+
+              <span class="px-4 py-2 text-gray-700">
+                  Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+              </span>
+
+              {% if page_obj.has_next %}
+                  <a href="?page={{ page_obj.next_page_number }}" 
+                     class="px-4 py-2 bg-green-800 text-white rounded hover:bg-green-700">
+                     Next »
+                  </a>
+              {% else %}
+                  <span class="px-4 py-2 bg-gray-200 text-gray-400 rounded cursor-not-allowed">
+                     Next »
+                  </span>
+              {% endif %}
+          </div>
+      {% else %}
+          <p class="text-gray-600">You don’t have any favorites yet.</p>
+      {% endif %}
+  </main>
+
+  <!-- ✅ Modal Include -->
+  {% include "partials/_private_detailModal.html" %}
+
+  <!-- ✅ Script: remove favorite (POST to remove_favorite) and keep pagination behavior -->
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  // CSRF helper
+  function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== "") {
+      const cookies = document.cookie.split(";");
+      for (let cookie of cookies) {
+        cookie = cookie.trim();
+        if (cookie.startsWith(name + "=")) {
+          cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+          break;
+        }
+      }
+    }
+    return cookieValue;
+  }
+  const csrftoken = getCookie('csrftoken');
+
+  // Remove DOM card helper
+  function removeCard(thesisId) {
+    const card = document.querySelector(`[data-thesis-id='${thesisId}']`);
+    if (card) card.remove();
+  }
+
+  function showEmptyFallback() {
+    const list = document.getElementById("favorites-list");
+    if (!list) return;
+    if (document.querySelectorAll("[data-thesis-id]").length === 0) {
+      list.outerHTML = `<p class="text-gray-600">You don’t have any favorites yet.</p>`;
+    }
+  }
+
+  // read current page from data attribute
+  const favListEl = document.getElementById("favorites-list");
+  const currentPage = favListEl ? parseInt(favListEl.dataset.page || "1", 10) : 1;
+
+  // Attach click listeners to fav buttons
+  document.querySelectorAll(".fav-btn").forEach(btn => {
+    btn.addEventListener("click", async (e) => {
+      e.preventDefault();
+      const thesisId = btn.dataset.id;
+      if (!thesisId) return;
+
+      try {
+        const res = await fetch("{% url 'thesis:remove_favorite' %}", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": csrftoken,
+            "X-Requested-With": "XMLHttpRequest"
+          },
+          body: JSON.stringify({ thesis_id: thesisId })
+        });
+
+        if (!res.ok) throw new Error("Network error");
+
+        const data = await res.json();
+        if (data.success) {
+          // remove from DOM
+          removeCard(thesisId);
+
+          // if no items left on page, and we are not on page 1, go to previous page so paginator updates
+          const remaining = document.querySelectorAll("[data-thesis-id]").length;
+          if (remaining === 0 && currentPage > 1) {
+            // redirect to previous page (server will render correct items & paginator)
+            const params = new URLSearchParams(window.location.search);
+            params.set('page', currentPage - 1);
+            window.location.search = params.toString();
+            return;
+          }
+
+          // otherwise if no items and page 1 show fallback text
+          showEmptyFallback();
+        } else {
+          console.error("remove_favorite returned success=false", data);
+        }
+      } catch (err) {
+        console.error("Failed to remove favorite:", err);
+      }
+    });
+  });
+});
+</script>
+
+</body>
+</html>

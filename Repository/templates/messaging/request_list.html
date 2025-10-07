@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-4xl mx-auto p-6">
+  <h2 class="text-2xl font-bold mb-4">Your requests</h2>
+  {% for r in requests %}
+    <div class="border p-4 rounded mb-3">
+      <div class="flex justify-between">
+        <strong>{{ r.subject }}</strong>
+        <span class="text-sm text-gray-500">{{ r.get_status_display }} • {{ r.created_at }}</span>
+      </div>
+      <div class="mt-2 text-sm text-gray-700 whitespace-pre-line">{{ r.response_text }}</div>
+    </div>
+  {% empty %}
+    <p>No requests yet.</p>
+  {% endfor %}
+</div>
+{% endblock %}

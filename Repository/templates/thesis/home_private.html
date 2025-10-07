@@ -1,0 +1,252 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Private Thesis Repository</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 font-sans">
+
+  <!-- ✅ Toast/Alert -->
+  <div id="favAlert"
+       class="fixed top-6 left-1/2 transform -translate-x-1/2 bg-green-600 text-white px-4 py-2 rounded-lg shadow hidden z-50">
+  </div>
+
+  <div class="flex">
+    <aside class="w-64 bg-white border-r border-gray-200 min-h-screen p-6 space-y-8">
+      <div class="flex items-center space-x-3">
+        <img src="{% static 'users/images/logo.jpg' %}" alt="Logo" class="h-14 w-14 rounded-full">
+        <span class="text-xl font-bold leading-tight text-green-900">
+          GRADUATE<br>STUDIES
+        </span>
+      </div>
+      <hr class="border-t border-gray-300">
+      <nav class="space-y-4 pt-4">
+        <h2 class="text-lg font-bold text-green-900">Navigation</h2>
+        <ul class="space-y-2 text-green-800">
+          <li>
+            <a href="{% url 'home' %}" class="block px-2 py-1 rounded hover:bg-green-100">🏠 Home</a>
+          </li>
+          <li>
+            <a href="#" class="block px-2 py-1 rounded hover:bg-green-100">🕒 Recent Activity</a>
+          </li>
+          <li>
+            <a href="{% url 'thesis:favorites' %}" class="block px-2 py-1 rounded hover:bg-green-100">⭐ Favorites</a>
+          </li>
+        </ul>
+      </nav>
+      <div class="pt-6">
+        <!-- Search limiter -->
+        {% include "partials/_search_limiter.html" %}
+      </div>
+    </aside>
+
+    <main class="flex-1 p-8">
+      <div class="flex justify-between items-center mb-6">
+        <form method="get" action="{{ search_action }}" class="flex flex-grow gap-4">
+          <input type="text" name="q" value="{{ query|default:'' }}"
+                 placeholder="Search thesis by abstract or keyword"
+                 class="flex-grow px-5 py-3 text-lg rounded-l-md focus:outline-none text-black bg-white border border-gray-300">
+          <button type="submit"
+                  class="bg-green-900 text-white px-8 py-3 text-lg font-semibold rounded-r-md hover:bg-green-700">
+            Search
+          </button>
+        </form>
+      </div>
+
+      {% if page_obj %}
+      <div class="grid grid-cols-1 gap-6">
+        {% for thesis in page_obj %}
+          <div class="bg-white shadow-lg p-6 rounded-lg border border-gray-200">
+            <h2 class="text-2xl font-semibold text-green-900">{{ thesis.title }}</h2>
+            <p class="text-gray-700 mt-1">Author: <span class="font-medium">{{ thesis.author }}</span></p>
+            <p class="text-gray-600 mt-2">{{ thesis.abstract|truncatewords:40 }}</p>
+            <p class="text-sm text-gray-500 mt-2">
+              📅 Year: <span class="font-semibold">{{ thesis.year }}</span> |
+              📖 Field: <span class="font-semibold">{{ thesis.program.name }}</span>
+            </p>
+
+            <div class="flex gap-2 mt-4">
+              <button onclick="openModal({{ thesis.pk }})"
+                class="bg-green-900 text-white px-4 py-2 rounded-md hover:bg-green-700">
+                Read More
+              </button>
+
+              <button
+                class="fav-btn bg-white border border-gray-300 text-black px-3 py-2 rounded-full hover:bg-yellow-600"
+                data-id="{{ thesis.pk }}">
+                ⭐
+              </button>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+      <!-- Paginator -->
+      <div class="flex items-center justify-center gap-4 mt-6">
+          {% if page_obj.has_previous %}
+              {% if not page_obj.has_next %}
+                  <!--If no next, Previous is green-->
+                  <a href="?q={{ query }}{% for yr in selected_years %}&years={{ yr }}{% endfor %}{% for dept in selected_departments %}&departments={{ dept }}{% endfor %}&page={{ page_obj.previous_page_number }}"
+                     class="px-4 py-2 bg-green-800 text-white rounded hover:bg-green-700">
+                     « Previous
+                  </a>
+              {% else %}
+                  <!-- Normal Previous -->
+                  <a href="?q={{ query }}{% for yr in selected_years %}&years={{ yr }}{% endfor %}{% for dept in selected_departments %}&departments={{ dept }}{% endfor %}&page={{ page_obj.previous_page_number }}"
+                     class="px-4 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300">
+                     « Previous
+                  </a>
+              {% endif %}
+          {% else %}
+              <span class="px-4 py-2 bg-gray-200 text-gray-400 rounded cursor-not-allowed">
+                 « Previous
+              </span>
+          {% endif %}
+
+          <!-- Page Info -->
+          <span class="px-4 py-2 text-gray-700">
+              Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+          </span>
+
+          <!-- Next Button -->
+          {% if page_obj.has_next %}
+              <a href="?q={{ query }}{% for yr in selected_years %}&years={{ yr }}{% endfor %}{% for dept in selected_departments %}&departments={{ dept }}{% endfor %}&page={{ page_obj.next_page_number }}"
+                 class="px-4 py-2 bg-green-800 text-white rounded hover:bg-green-700">
+                 Next »
+              </a>
+          {% else %}
+              <span class="px-4 py-2 bg-gray-200 text-gray-400 rounded cursor-not-allowed">
+                 Next »
+              </span>
+          {% endif %}
+      </div>
+
+      {% else %}
+        <p class="text-gray-600">No theses found.</p>
+      {% endif %}
+
+    </main>
+  </div>  
+
+  {% include "partials/_private_detailModal.html" %}
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const csrftoken = getCookie("csrftoken");
+  const favAlert = document.getElementById("favAlert");
+  const favBtn = document.getElementById("favBtn");
+
+  // Helper: CSRF
+  function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== "") {
+      const cookies = document.cookie.split(";");
+      for (let cookie of cookies) {
+        cookie = cookie.trim();
+        if (cookie.startsWith(name + "=")) {
+          cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+          break;
+        }
+      }
+    }
+    return cookieValue;
+  }
+
+  // Toast alert
+  function showFavAlert(message) {
+    favAlert.textContent = message;
+    favAlert.classList.remove("hidden");
+    setTimeout(() => {
+      favAlert.classList.add("hidden");
+    }, 2000);
+  }
+
+  // Toggle button color
+  function setFavBtn(btn, isFav) {
+    if (!btn) return;
+    if (isFav) {
+      btn.classList.add("bg-yellow-500", "border-yellow-500");
+      btn.classList.remove("bg-white", "border-gray-300");
+    } else {
+      btn.classList.remove("bg-yellow-500", "border-yellow-500");
+      btn.classList.add("bg-white", "border-gray-300");
+    }
+  }
+
+  // sync all buttons (home + modal)
+  function updateAllFavBtns(thesisId, isFav) {
+    document.querySelectorAll(`.fav-btn[data-id='${thesisId}']`).forEach(btn => setFavBtn(btn, isFav));
+    if (favBtn.dataset.id == thesisId) setFavBtn(favBtn, isFav);
+  }
+
+  // Load initial favorite status for home buttons
+  document.querySelectorAll(".fav-btn").forEach(btn => {
+    const thesisId = btn.dataset.id;
+    fetch(`/thesis/${thesisId}/is_favorite/`)
+      .then(res => res.json())
+      .then(data => setFavBtn(btn, data.is_fav));
+  });
+
+  // Home + modal click handler
+  document.querySelectorAll(".fav-btn, #favBtn").forEach(btn => {
+    btn.addEventListener("click", function () {
+      const thesisId = this.dataset.id;
+      const isActive = this.classList.contains("bg-yellow-500");
+      const url = isActive ? "{% url 'thesis:remove_favorite' %}" : "{% url 'thesis:add_favorite' %}";
+
+      fetch(url, {
+        method: "POST",
+        headers: {
+          "X-CSRFToken": csrftoken,
+          "Content-Type": "application/json",
+          "X-Requested-With": "XMLHttpRequest"
+        },
+        body: JSON.stringify({ thesis_id: thesisId })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) {
+          updateAllFavBtns(thesisId, !isActive);
+          showFavAlert(isActive ? "Removed from favorites" : "Added to favorites");
+        }
+      });
+    });
+  });
+
+  // Open modal
+  window.openModal = function (pk) {
+    fetch(`/thesis/api/${pk}/`)
+      .then(res => res.json())
+      .then(data => {
+        document.getElementById("modalTitle").innerText = data.title || "";
+        document.getElementById("modalMeta").innerText = `Field: ${data.field || "—"} | Published: ${data.date || "—"}`;
+        document.getElementById("modalAuthors").innerText = data.author || "";
+        document.getElementById("modalAbstract").innerText = data.abstract || "";
+
+        favBtn.dataset.id = data.id;
+
+        // Set modal favorite
+        fetch(`/thesis/${data.id}/is_favorite/`)
+          .then(res => res.json())
+          .then(favData => setFavBtn(favBtn, favData.is_fav));
+
+        const modal = document.getElementById("thesisModal");
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      });
+  };
+
+  // Close modal
+  window.closeModal = function () {
+    const modal = document.getElementById("thesisModal");
+    modal.classList.add("hidden");
+    modal.classList.remove("flex");
+  };
+});
+</script>
+
+</body>
+</html>

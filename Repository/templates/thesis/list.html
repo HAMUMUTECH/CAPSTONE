@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2 class="text-xl font-bold mb-4">Approved Theses</h2>
+<ul>
+  {% for thesis in theses %}
+    <li>{{ thesis.title }} - {{ thesis.author_name }}</li>
+  {% empty %}
+    <li>No theses available.</li>
+  {% endfor %}
+</ul>
+{% endblock %}
+

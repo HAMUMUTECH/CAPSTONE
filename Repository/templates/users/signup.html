@@ -1,0 +1,197 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign Up - Graduate Studies</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)),
+                  url("{% static 'users/images/bgpsau.jpg' %}") no-repeat center center/cover;
+    }
+    .glass {
+      background: rgba(255, 255, 255, 0.10);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 20px;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center min-h-screen font-sans">
+
+  <div class="glass w-full max-w-lg p-8 text-white">
+    <div class="flex flex-col items-center mb-6">
+      <img src="{% static 'users/images/logo.jpg' %}" alt="Logo"
+           class="w-35 h-35 mb-4 rounded-full border-4">
+    </div>
+
+    <h2 class="text-center text-xl font-bold mb-6 text-white-900">Create Your Account</h2>
+
+    <form method="post" class="space-y-4" id="signup-form">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+
+      <!-- Username -->
+      <div>
+        <input type="text" name="username"
+               value="{{ form.username.value|default_if_none:'' }}"
+               placeholder="Username"
+               class="w-full px-4 py-2 rounded-lg text-black bg-white/90 focus:bg-white/50 placeholder-black/60 focus:outline-none focus:ring-2 focus:ring-yellow-300">
+        {% if form.username.errors %}
+          <p class="text-red-500 text-sm">{{ form.username.errors|striptags }}</p>
+        {% endif %}
+      </div>
+
+      <!-- Email -->
+      <div>
+        <input type="email" name="email"
+               value="{{ form.email.value|default_if_none:'' }}"
+               placeholder="Email"
+               class="w-full px-4 py-2 rounded-lg text-black bg-white/90 focus:bg-white/50 placeholder-black/60 focus:outline-none focus:ring-2 focus:ring-yellow-300">
+        {% if form.email.errors %}
+          <p class="text-red-500 text-sm">{{ form.email.errors|striptags }}</p>
+        {% endif %}
+      </div>
+
+      <!-- First & Middle Name -->
+      <div class="grid grid-cols-2 gap-4">
+        <input type="text" name="first_name"
+               value="{{ form.first_name.value|default_if_none:'' }}"
+               placeholder="First Name"
+               class="px-4 py-2 rounded-lg text-black bg-white/90 focus:bg-white/50 placeholder-black/60 focus:outline-none focus:ring-2 focus:ring-yellow-300">
+        <input type="text" name="middle_name"
+               value="{{ form.middle_name.value|default_if_none:'' }}"
+               placeholder="Middle Name"
+               class="px-4 py-2 rounded-lg text-black bg-white/90 focus:bg-white/50 placeholder-black/60 focus:outline-none focus:ring-2 focus:ring-yellow-300">
+      </div>
+
+      <!-- Last Name & Student ID -->
+      <div class="grid grid-cols-2 gap-4">
+        <input type="text" name="last_name"
+               value="{{ form.last_name.value|default_if_none:'' }}"
+               placeholder="Last Name"
+               class="px-4 py-2 rounded-lg text-black bg-white/90 focus:bg-white/50 placeholder-black/60 focus:outline-none focus:ring-2 focus:ring-yellow-300">
+        <input type="text" name="student_id"
+               value="{{ form.student_id.value|default_if_none:'' }}"
+               placeholder="Student ID"
+               class="px-4 py-2 rounded-lg text-black bg-white/90 focus:bg-white/50 placeholder-black/60 focus:outline-none focus:ring-2 focus:ring-yellow-300">
+      </div>
+
+      <!-- Program Dropdown -->
+      {% if form.program %}
+      <div>
+        <select name="program" id="program-select"
+                class="w-full px-4 py-2 rounded-lg text-black bg-white/90 focus:bg-white/50 placeholder-black/60 focus:outline-none focus:ring-2 focus:ring-yellow-300">
+          <option value="">Select Program</option>
+          {% for option in form.program.field.queryset %}
+            <option value="{{ option.id }}"
+              {% if form.program.value|stringformat:"s" == option.id|stringformat:"s" %}selected{% endif %}>
+              {{ option.name }}
+            </option>
+          {% endfor %}
+        </select>
+        {% if form.program.errors %}
+          <p class="text-red-500 text-sm">{{ form.program.errors|striptags }}</p>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      <!-- Major Dropdown -->
+   {% if form.major %}
+<div>
+  <select name="major" id="major-select"
+          class="w-full px-4 py-2 rounded-lg text-black bg-white/90 focus:bg-white/50 placeholder-black/60 focus:outline-none focus:ring-2 focus:ring-yellow-300"
+          {% if not has_major %}disabled{% endif %}>
+    {% if has_major %}
+      <option value="">Select Major</option>
+      {% for option in form.major.field.queryset %}
+        <option value="{{ option.id }}"
+          {% if form.major.value|stringformat:"s" == option.id|stringformat:"s" %}selected{% endif %}>
+          {{ option.name }}
+        </option>
+      {% endfor %}
+    {% else %}
+      <option value="">No Major</option>
+    {% endif %}
+  </select>
+  {% if form.major.errors %}
+    <p class="text-red-500 text-sm">{{ form.major.errors|striptags }}</p>
+  {% endif %}
+</div>
+{% endif %}
+
+
+      <!-- Password -->
+      <input type="password" name="password1" placeholder="Password"
+             class="w-full px-4 py-2 rounded-lg text-black bg-white/90 focus:bg-white/50 placeholder-black/60 focus:outline-none focus:ring-2 focus:ring-yellow-300">
+
+      <!-- Confirm Password -->
+      <input type="password" name="password2" placeholder="Confirm Password"
+             class="w-full px-4 py-2 rounded-lg text-black bg-white/90 focus:bg-white/50 placeholder-black/60 focus:outline-none focus:ring-2 focus:ring-yellow-300">
+
+      <!-- Submit -->
+      <button type="submit"
+              class="w-full bg-gradient-to-r from-green-400 to-green-900 hover:opacity-90 text-white font-semibold py-2 rounded-lg shadow-md transition">
+        Sign up
+      </button>
+    </form>
+
+    <div class="text-center mt-6">
+      <p>Already have an account?
+        <a href="{% url 'login' %}" class="text-green-700 font-semibold hover:underline">Log in</a>
+      </p>
+    </div>
+  </div>
+
+  <script>
+document.addEventListener('DOMContentLoaded', function() {
+  const programSelect = document.getElementById('program-select');
+  const majorSelect = document.getElementById('major-select');
+
+  if (!programSelect || !majorSelect) return;
+
+  programSelect.addEventListener('change', function() {
+    const programId = this.value;
+
+    // Reset majors immediately while loading
+    majorSelect.innerHTML = '<option>Loading...</option>';
+    majorSelect.disabled = true;
+
+    if (!programId) {
+      majorSelect.innerHTML = '<option value="">N/A</option>';
+      majorSelect.disabled = true;
+      return;
+    }
+
+    // ✅ AJAX request to get majors for the selected program
+      fetch(`/users/ajax/load-majors/?program_id=${programId}`)
+
+      .then(response => response.json())
+      .then(data => {
+        majorSelect.innerHTML = '';
+
+        if (data.majors.length === 0) {
+          majorSelect.innerHTML = '<option value="">N/A</option>';
+          majorSelect.disabled = true;
+        } else {
+          data.majors.forEach(major => {
+            const option = document.createElement('option');
+            option.value = major.id;
+            option.textContent = major.name;
+            majorSelect.appendChild(option);
+          });
+          majorSelect.disabled = false;
+        }
+      })
+      .catch(() => {
+        majorSelect.innerHTML = '<option value="">Error loading majors</option>';
+      });
+  });
+});
+</script>
+
+</body>
+</html>

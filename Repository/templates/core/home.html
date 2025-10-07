@@ -1,0 +1,290 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <title>Home</title>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col">
+
+    <!-- Navbar -->
+    <nav class="bg-green-900 text-white p-4 flex justify-between">
+        <h1 class="text-xl font-bold">Graduate Studies</h1>
+        <div>
+            {% if user.is_authenticated %}
+                <span class="mr-4">
+                    Welcome, 
+                    <a href="{% url 'profile' %}" class="underline hover:text-gray-300">{{ user.username }}</a>
+                </span>
+                <form method="post" action="{% url 'logout' %}" class="inline">
+                    {% csrf_token %}
+                    <button type="submit" class="bg-white text-[#365B20] px-3 py-1 rounded">Logout</button>
+                </form>
+            {% else %}
+                <a href="{% url 'login' %}" class="mr-4">Login</a>
+                <a href="{% url 'signup' %}" class="bg-white text-green-900 px-3 py-1 rounded">Sign Up</a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="relative flex justify-center py-[50px]">
+        <div class="relative w-[calc(100%-60px)] mx-auto rounded-lg shadow-lg overflow-hidden">
+            <!-- Background Image -->
+            <img src="{% static 'users/images/bgpsau.jpg' %}" 
+                 alt="Landing Background" 
+                 class="w-full h-[500px] object-cover">
+
+            <!-- Dark Overlay -->
+            <div class="absolute inset-0 bg-black/60"></div>
+
+            <!-- Content -->
+            <div class="absolute inset-0 flex items-center justify-center">
+                <div class="flex items-center w-full max-w-6xl bg-green-900/80 rounded-lg px-6 py-6 gap-6">
+                    <h1 class="text-2xl md:text-4xl font-bold text-yellow-400 whitespace-nowrap">
+                        RESEARCH REPOSITORY
+                    </h1>
+                    <form method="get" action="{% url 'thesis:search_thesis_private' %}" class="flex flex-grow">
+                        <input type="text" name="q" value="{{ query }}" placeholder="type here"
+                               class="flex-grow px-5 py-3 text-lg rounded-l-md focus:outline-none text-black bg-white">
+                        <button type="submit" 
+                                class="bg-green-900 text-white px-8 py-3 text-lg font-semibold rounded-r-md">
+                            Search
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECOND SECTION -->
+    <section class="flex w-full py-10 px-6 gap-8">
+        
+        <!-- Sidebar -->
+        <aside class="w-64 border-r border-gray-300 pr-5">
+            <h3 class="font-bold mb-4">Navigation</h3>
+            <ul class="space-y-2 text-green-900">
+                <li>
+                    <a href="{% url 'recent_activity' %}" class="hover:underline">🕒 Recent Activity</a>
+                </li>
+                <li>
+                    <a href="{% url 'thesis:favorites' %}" class="hover:underline">⭐ Favorites</a>
+                </li>
+            </ul>
+
+            <div class="pt-6">
+                {% include "partials/_search_limiter.html" %}
+            </div>
+        </aside>
+
+        <!-- Recently Added Thesis List -->
+        <section class="flex-1">
+            <h2 class="text-2xl font-bold mb-6">Recently Added</h2>
+
+            {% if page_obj and page_obj.object_list %}
+                <div class="grid grid-cols-1 gap-6">
+                    {% for thesis in page_obj %}
+                        <div class="bg-white shadow-lg p-6 rounded-lg border border-gray-200">
+                            <h3 class="text-2xl font-semibold text-green-900">{{ thesis.title }}</h3>
+                            <p class="text-gray-700 mt-1">Author: <span class="font-medium">{{ thesis.author }}</span></p>
+                            <p class="text-gray-600 mt-2">{{ thesis.abstract|truncatewords:40 }}</p>
+                            <p class="text-sm text-gray-500 mt-2">
+                                📅 Year: <span class="font-semibold">{{ thesis.year }}</span> | 
+                                📖 Field: <span class="font-semibold">{{ thesis.program.name }}</span>
+                            </p>
+                            <div class="flex gap-2 mt-4">
+                                <button onclick="openModal({{ thesis.pk }})"
+                                        class="bg-green-900 text-white px-4 py-2 rounded-md hover:bg-green-700">
+                                    Read More
+                                </button>
+                                <button 
+                                    class="fav-btn bg-white border border-gray-300 text-black px-3 py-2 rounded-full hover:bg-yellow-600"
+                                    data-id="{{ thesis.pk }}">
+                                    ⭐
+                                </button>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <!-- ✅ Updated Pagination controls -->
+                <div class="flex items-center justify-center gap-4 mt-6">
+                    <!-- Previous Button -->
+                    {% if page_obj.has_previous %}
+                        <a href="?q={{ query }}{% for yr in selected_years %}&years={{ yr }}{% endfor %}{% for dept in selected_departments %}&departments={{ dept }}{% endfor %}&page={{ page_obj.previous_page_number }}"
+                           class="px-4 py-2 rounded
+                                  {% if not page_obj.has_next %}
+                                      bg-green-800 text-white hover:bg-green-700
+                                  {% else %}
+                                      bg-gray-200 text-gray-700 hover:bg-gray-300
+                                  {% endif %}">
+                           « Previous
+                        </a>
+                    {% else %}
+                        <span class="px-4 py-2 bg-gray-200 text-gray-400 rounded cursor-not-allowed">
+                           « Previous
+                        </span>
+                    {% endif %}
+
+                    <!-- Page Info -->
+                    <span class="px-4 py-2 text-gray-700">
+                        Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+                    </span>
+
+                    <!-- Next Button -->
+                    {% if page_obj.has_next %}
+                        <a href="?q={{ query }}{% for yr in selected_years %}&years={{ yr }}{% endfor %}{% for dept in selected_departments %}&departments={{ dept }}{% endfor %}&page={{ page_obj.next_page_number }}"
+                           class="px-4 py-2 bg-green-800 text-white rounded hover:bg-green-700">
+                           Next »
+                        </a>
+                    {% else %}
+                        <span class="px-4 py-2 bg-gray-200 text-gray-400 rounded cursor-not-allowed">
+                           Next »
+                        </span>
+                    {% endif %}
+                </div>
+            {% else %}
+                <p class="text-gray-600">No thesis found.</p>
+            {% endif %}
+        </section>
+    </section>
+
+    {% include "partials/_private_detailModal.html" %}
+
+    <!-- Toast Notification -->
+    <div id="favToast" 
+         class="fixed top-6 left-1/2 transform -translate-x-1/2 bg-green-600 text-white px-4 py-2 rounded-lg shadow hidden z-[9999] transition">
+    </div>
+
+    <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      const csrftoken = getCookie("csrftoken");
+      const favToast = document.getElementById("favToast");
+
+      function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== "") {
+          const cookies = document.cookie.split(";");
+          for (let cookie of cookies) {
+            cookie = cookie.trim();
+            if (cookie.startsWith(name + "=")) {
+              cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+              break;
+            }
+          }
+        }
+        return cookieValue;
+      }
+
+      function showToast(message, type="success") {
+        favToast.textContent = message;
+        favToast.classList.remove("hidden");
+
+        if (type === "success") {
+          favToast.classList.remove("bg-red-600");
+          favToast.classList.add("bg-green-600");
+        } else {
+          favToast.classList.remove("bg-green-600");
+          favToast.classList.add("bg-red-600");
+        }
+
+        setTimeout(() => {
+          favToast.classList.add("hidden");
+        }, 2000);
+      }
+
+      function setFavBtn(btn, isFav) {
+        if (!btn) return;
+        if (isFav) {
+          btn.classList.add("bg-yellow-500");
+          btn.classList.remove("bg-white");
+        } else {
+          btn.classList.remove("bg-yellow-500");
+          btn.classList.add("bg-white");
+        }
+      }
+
+      function updateAllFavBtns(thesisId, isFav) {
+        document.querySelectorAll(`.fav-btn[data-id='${thesisId}']`).forEach(btn => setFavBtn(btn, isFav));
+        const modalBtn = document.getElementById("favBtn");
+        if (modalBtn && modalBtn.dataset.id == thesisId) {
+          setFavBtn(modalBtn, isFav);
+        }
+      }
+
+      // Open modal
+      window.openModal = function (pk) {
+        fetch(`/thesis/api/${pk}/`)
+          .then(res => res.json())
+          .then(data => {
+            document.getElementById("modalTitle").innerText = data.title || "";
+            document.getElementById("modalMeta").innerText = `Field: ${data.field || "—"} | Published: ${data.date || "—"}`;
+            document.getElementById("modalAuthors").innerText = data.author || "";
+            document.getElementById("modalAbstract").innerText = data.abstract || "";
+
+            const favBtn = document.getElementById("favBtn");
+            favBtn.dataset.id = data.id;
+
+            fetch(`/thesis/${data.id}/is_favorite/`)
+              .then(res => res.json())
+              .then(favData => setFavBtn(favBtn, favData.is_fav));
+
+            const modal = document.getElementById("thesisModal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+          });
+      };
+
+      // Close modal
+      window.closeModal = function () {
+        const modal = document.getElementById("thesisModal");
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      };
+
+      // Add event listeners to fav buttons
+      document.addEventListener("click", function(e) {
+        if (e.target.classList.contains("fav-btn") || e.target.id === "favBtn") {
+          const btn = e.target;
+          const thesisId = btn.dataset.id;
+          const isActive = btn.classList.contains("bg-yellow-500");
+          const url = isActive ? "{% url 'thesis:remove_favorite' %}" : "{% url 'thesis:add_favorite' %}";
+
+          fetch(url, {
+            method: "POST",
+            headers: {
+              "X-CSRFToken": csrftoken,
+              "Content-Type": "application/json",
+              "X-Requested-With": "XMLHttpRequest"
+            },
+            body: JSON.stringify({ thesis_id: thesisId })
+          })
+          .then(res => res.json())
+          .then(data => {
+            if (data.success) {
+              updateAllFavBtns(thesisId, !isActive);
+              if (!isActive) {
+                showToast("⭐ Added to favorites");
+              } else {
+                showToast("❌ Removed from favorites", "error");
+              }
+            }
+          });
+        }
+      });
+
+      // Load favorite status for home buttons
+      document.querySelectorAll(".fav-btn").forEach(btn => {
+        const thesisId = btn.dataset.id;
+        fetch(`/thesis/${thesisId}/is_favorite/`)
+          .then(res => res.json())
+          .then(data => setFavBtn(btn, data.is_fav));
+      });
+
+    });
+    </script>
+
+</body>
+</html>

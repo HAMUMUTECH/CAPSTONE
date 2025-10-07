@@ -1,0 +1,140 @@
+{% comment %} templates/partials/_private_detailModal.html {% endcomment %}
+<!-- Private detail modal (no left panel, full width) -->
+<div id="thesisModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+  <div class="bg-white w-10/12 h-5/6 rounded-lg overflow-hidden shadow-lg flex relative">
+
+    <!-- Favorite Star -->
+    <button id="favBtn"
+        class="absolute top-4 right-14 w-10 h-10 flex items-center justify-center rounded-full border border-gray-300 bg-white shadow hover:scale-105 transition text-white"
+        data-id="">
+        ⭐  
+    </button>
+
+    <!-- Full-width content -->
+    <div class="w-full p-8 overflow-y-auto">
+      <div id="modalContent">
+        <h2 class="text-3xl font-bold text-green-900 mb-2" id="modalTitle"></h2>
+
+ 
+
+        <h3 class="text-xl font-semibold">Author(s)</h3>
+        <p class="text-gray-700 mb-4" id="modalAuthors"></p>
+
+        <p class="text-sm text-gray-500 mb-4" id="modalMeta"></p>
+
+        <!-- Abstract (full for private) -->
+        <h3 class="text-xl font-semibold">Abstract</h3>
+        <p id="modalAbstract" class="text-gray-700"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Close button -->
+  <button onclick="closeModal()" class="absolute top-4 right-6 text-white text-2xl">&times;</button>
+</div>
+
+<!-- ✅ Toast/Alert -->
+<div id="favAlert"
+  class="fixed top-6 left-1/2 transform -translate-x-1/2 bg-green-600 text-white px-4 py-2 rounded-lg shadow hidden z-50">
+</div>
+
+<script>
+  const favBtn = document.getElementById("favBtn");
+  const favAlert = document.getElementById("favAlert");
+
+  // helper for CSRF
+  function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== "") {
+      const cookies = document.cookie.split(";");
+      for (let i = 0; i < cookies.length; i++) {
+        const cookie = cookies[i].trim();
+        if (cookie.startsWith(name + "=")) {
+          cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+          break;
+        }
+      }
+    }
+    return cookieValue;
+  }
+
+// open modal
+function openModal(pk) {
+  fetch(`/thesis/api/${pk}/`)
+    .then(res => res.json())
+    .then(data => {
+      document.getElementById("modalTitle").innerText = data.title || "";
+      document.getElementById("modalMeta").innerText =
+        `Department: ${data.program || "—"} | Year: ${data.year || "—"}`;
+      document.getElementById("modalAuthors").innerText = data.author || "";
+      document.getElementById("modalAbstract").innerText = data.abstract || "";
+
+      // setup favBtn
+      favBtn.dataset.id = data.id;
+      checkFavorite(data.id);
+
+      const modal = document.getElementById("thesisModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    });
+}
+  // check if thesis is in favorites
+  function checkFavorite(thesisId) {
+    fetch(`/thesis/${thesisId}/is_favorite/`)
+      .then(res => res.json())
+      .then(data => {
+        if (data.is_fav) {
+          favBtn.classList.add("bg-yellow-500", "border-yellow-500");
+          favBtn.classList.remove("bg-white", "border-gray-300");
+        } else {
+          favBtn.classList.remove("bg-yellow-500", "border-yellow-500");
+          favBtn.classList.add("bg-white", "border-gray-300");
+        }
+      });
+  }
+
+  // show toast
+  function showFavAlert(message) {
+    favAlert.textContent = message;
+    favAlert.classList.remove("hidden");
+    setTimeout(() => {
+      favAlert.classList.add("hidden");
+    }, 2000);
+  }
+
+  // toggle favorite (via POST)
+  favBtn.addEventListener("click", function () {
+    let thesisId = this.dataset.id;
+    let isActive = favBtn.classList.contains("bg-yellow-500"); // check if already favorited
+    let url = isActive ? "{% url 'thesis:remove_favorite' %}" : "{% url 'thesis:add_favorite' %}";
+
+    fetch(url, {
+      method: "POST",
+      headers: {
+        "X-CSRFToken": csrftoken,
+        "Content-Type": "application/json",
+        "X-Requested-With": "XMLHttpRequest"
+      },
+      body: JSON.stringify({ thesis_id: thesisId })
+    })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) {
+          if (isActive) {
+            // remove favorite
+            favBtn.classList.remove("bg-yellow-500", "border-yellow-500");
+            favBtn.classList.add("bg-white", "border-gray-300");
+            showFavAlert("Removed from favorites");
+          } else {
+            // add favorite
+            favBtn.classList.add("bg-yellow-500", "border-yellow-500");
+            favBtn.classList.remove("bg-white", "border-gray-300");
+            showFavAlert("Added to favorites");
+          }
+        } else {
+          alert("Failed to update favorite.");
+        }
+      })
+      .catch(err => console.error("Fav error:", err));
+  });
+</script>

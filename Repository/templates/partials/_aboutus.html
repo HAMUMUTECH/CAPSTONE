@@ -1,0 +1,46 @@
+<div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center p-8">
+  <!-- Left Content -->
+  <div id="aboutus" class="max-w-6x1 mx-auto py-16">
+    <h1 class="text-4xl font-bold text-green-900 mb-4">About Us</h1>
+    <p class="text-gray-700 leading-relaxed mb-4">
+      This digital research repository is designed to collect, preserve, and provide access to the academic research papers of Pampanga State Agricultural University. 
+    </p>
+    <p class="text-gray-700 leading-relaxed mb-4">
+      It serves as a centralized platform where students, faculty, and researchers can share knowledge, collaborate, and explore scholarly works with ease. 
+    </p>
+    <p class="text-gray-700 leading-relaxed">
+      Our goal is to promote academic growth, ensure the long-term preservation of research, and make valuable resources accessible to the entire university community.
+    </p>
+  </div>
+
+<!-- Right Side (Animated Vertical Slider) -->
+<div class="relative h-[70rem] overflow-hidden rounded-lg shadow-lg">
+  <div id="slider" class="absolute inset-0 transition-transform duration-700">
+    <div class="slide w-full h-[70rem] flex items-center justify-center bg-green-900 text-white text-lg font-semibold">
+      Mission
+    </div>
+    <div class="slide w-full h-[70rem] flex items-center justify-center bg-green-700 text-white text-lg font-semibold">
+      Vision
+    </div>
+    <div class="slide w-full h-[70rem] flex items-center justify-center bg-green-900 text-white text-lg font-semibold">
+      Goal
+    </div>
+  </div>
+</div>
+
+
+<script>
+  const slider = document.getElementById("slider");
+  const slides = document.querySelectorAll(".slide");
+  let index = 0;
+
+  function showSlide() {
+    slider.style.transform = `translateY(-${index * 100}%)`;
+  }
+
+  setInterval(() => {
+    index = (index + 1) % slides.length;
+    showSlide();
+  }, 3000);
+</script>
+

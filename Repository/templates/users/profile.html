@@ -1,0 +1,122 @@
+{% load static %}
+{% load widget_tweaks %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <title>My Profile</title>
+  <style>
+    body {
+      background: linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.6)),
+                  url("{% static 'users/images/bgpsau.jpg' %}") no-repeat center center/cover;
+    }
+    .glass {
+      background: rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-radius: 20px;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center font-sans">
+
+  <!-- Profile Card -->
+  <div class="glass relative w-full max-w-lg p-8 text-white">
+
+    <!-- ❌ Close Button -->
+    <a href="{% url 'home' %}" 
+       class="absolute top-3 right-4 text-white text-2xl font-bold hover:text-red-400 transition"
+       title="Close Profile">
+      X
+    </a>
+    
+    <!-- Profile Image -->
+    <div class="text-center mb-6 relative w-28 mx-auto">
+      <img src="{% if user.profile_photo %}{{ user.profile_photo.url }}{% else %}{% static 'users/images/default.png' %}{% endif %}"
+           alt="Profile Photo"
+           id="profile-img"
+           class="w-28 h-28 rounded-full mx-auto mb-3 object-cover border-4 border-green-700 cursor-pointer shadow-lg">
+
+      <!-- Change Button -->
+      <label for="id_profile_photo" 
+             class="absolute top-0 right-0 bg-green-700 text-white text-xs px-2 py-1 rounded-full cursor-pointer hover:bg-green-900 shadow-md">
+        ✎
+      </label>
+
+      <input type="file" name="profile_photo" id="id_profile_photo" class="hidden" accept="image/*">
+    </div>
+
+    <!-- Heading -->
+    <h2 class="text-center text-2xl font-bold mb-6 text-white-300">My Profile</h2>
+
+    <!-- Profile Form -->
+    <form method="post" enctype="multipart/form-data" class="space-y-4">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+
+      {% for field in form %}
+        {% if field.name != "profile_photo" and field.name != "student_id" %}
+          <div>
+            <label class="block text-sm font-semibold text-white-200">{{ field.label }}</label>
+            {{ field|add_class:"w-full px-4 py-2 rounded-lg text-black focus:outline-none focus:ring-2 focus:ring-yellow-300" }}
+            {% if field.help_text %}
+              <p class="text-xs text-gray-300">{{ field.help_text }}</p>
+            {% endif %}
+            {% for error in field.errors %}
+              <p class="text-xs text-red-400">{{ error }}</p>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endfor %}
+
+      <!-- Student ID (readonly display) -->
+      <div>
+        <label class="block text-sm font-semibold text-white-200">Student ID</label>
+        <p class="w-full px-4 py-2 rounded-lg bg-gray-300/40 text-gray-100">
+          {{ user.student_id }}
+        </p>
+      </div>
+
+      <!-- Save Button -->
+      <button type="submit" 
+              class="w-full bg-gradient-to-r from-green-700 to-green-900 hover:opacity-90 text-white font-semibold py-2 rounded-lg shadow-md transition">
+        Save Changes
+      </button>
+    </form>
+  </div>
+
+  <!-- Modal for enlarged profile picture -->
+  <div id="img-modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center">
+    <img src="{% if user.profile_photo %}{{ user.profile_photo.url }}{% else %}{% static 'users/images/default.png' %}{% endif %}"
+         alt="Enlarged Profile"
+         class="max-w-lg max-h-[80vh] rounded-lg shadow-xl">
+  </div>
+
+  <script>
+    const profileImg = document.getElementById("profile-img");
+    const modal = document.getElementById("img-modal");
+    const input = document.getElementById("id_profile_photo");
+
+    profileImg.addEventListener("click", () => {
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    });
+
+    modal.addEventListener("click", () => {
+      modal.classList.add("hidden");
+    });
+
+    input.addEventListener("change", (event) => {
+      const [file] = event.target.files;
+      if (file) {
+        profileImg.src = URL.createObjectURL(file);
+        modal.querySelector("img").src = URL.createObjectURL(file);
+      }
+    });
+  </script>
+</body>
+</html>
