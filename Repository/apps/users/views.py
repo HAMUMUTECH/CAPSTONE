@@ -11,6 +11,17 @@ from .forms import StudentSignupForm, UserProfileForm
 from apps.thesis.models import Major
 
 
+
+
+# apps/users/views.py
+from apps.core.utils import log_system_activity
+
+def register_view(request):
+    if form.is_valid():
+        user = form.save()
+        log_system_activity(user, 'signup', request)
+
+
 # ✅ AJAX: Load majors based on selected program
 @csrf_exempt
 def load_majors(request):

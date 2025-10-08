@@ -36,7 +36,7 @@ class Thesis(models.Model):
     abstract = models.TextField()
     author = models.CharField(max_length=255)
     program = models.ForeignKey(Program, on_delete=models.CASCADE)
-    # optional link to Major (can be NULL when program has no majors)
+    
     major = models.ForeignKey(Major, on_delete=models.SET_NULL, null=True, blank=True)
     year = models.IntegerField()
     keywords = models.CharField(max_length=255, blank=True)
@@ -52,16 +52,14 @@ class Thesis(models.Model):
         default='pending'
     )
 
-    # file storage for PDF (optional)
     file = models.FileField(upload_to="thesis_files/", null=True, blank=True)
 
     date_created = models.DateTimeField(auto_now_add=True)
 
-    # Archive fields
     is_archived = models.BooleanField(default=False)
     archived_at = models.DateTimeField(null=True, blank=True)
 
-    # Favorites (kept)
+   
     favorited_by = models.ManyToManyField(
         settings.AUTH_USER_MODEL,
         related_name="favorite_theses",
