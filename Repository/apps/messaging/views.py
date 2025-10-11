@@ -9,7 +9,7 @@ from django.core.mail import EmailMessage
 from .forms import EmailRequestForm
 from .models import EmailRequest
 from .utils import run_text_search, format_results_text  # we'll create these helpers
-#tuts kakarat
+
 @login_required
 def send_request_view(request):
     if request.method == 'POST':

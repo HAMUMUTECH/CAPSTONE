@@ -11,18 +11,16 @@ from .forms import StudentSignupForm, UserProfileForm
 from apps.thesis.models import Major
 
 
-
-
-# apps/users/views.py
 from apps.core.utils import log_system_activity
 
-def register_view(request):
-    if form.is_valid():
-        user = form.save()
-        log_system_activity(user, 'signup', request)
 
 
-# ✅ AJAX: Load majors based on selected program
+
+
+
+
+
+
 @csrf_exempt
 def load_majors(request):
     program_id = request.GET.get("program_id")
@@ -37,13 +35,16 @@ def load_majors(request):
 
     return JsonResponse({"majors": list(majors)})
 
-
-# ✅ SIGNUP VIEW
+# signup
 def signup_view(request):
     if request.method == "POST":
         form = StudentSignupForm(request.POST)
         if form.is_valid():
-            form.save()
+            user = form.save()
+            
+            # ✅ Log signup activity
+            log_system_activity(user, 'signup', request)
+            
             messages.success(
                 request,
                 "Account request has been sent. Please wait for admin approval before logging in.",
@@ -52,7 +53,7 @@ def signup_view(request):
     else:
         form = StudentSignupForm()
 
-    # Check if program has major
+    # Check if program==major 
     has_major = False
     try:
         program_field = form.fields.get("program")
@@ -69,7 +70,7 @@ def signup_view(request):
     )
 
 
-# ✅ LOGIN VIEW (with approval check)
+#login
 def login_view(request):
     if request.method == "POST":
         form = AuthenticationForm(request, data=request.POST)

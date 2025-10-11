@@ -4,13 +4,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sign Up - Graduate Studies</title>
+  <title>Sign Up - Graduate SCHOOL</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body {
       background: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)),
                   url("{% static 'users/images/bgpsau.jpg' %}") no-repeat center center/cover;
     }
+
     .glass {
       background: rgba(255, 255, 255, 0.10);
       backdrop-filter: blur(12px);
@@ -18,17 +19,58 @@
       border-radius: 20px;
       box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
     }
+
+    /* ✨ Modern Toast Styling (above logo) */
+    .toast {
+      position: absolute;
+      top: -40px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(220, 38, 38, 0.9); /* red-600 */
+      color: white;
+      padding: 0.75rem 1.25rem;
+      border-radius: 14px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      font-size: 0.9rem;
+      text-align: center;
+      animation: fadeInOut 4s ease forwards;
+      z-index: 50;
+    }
+
+    @keyframes fadeInOut {
+      0% { opacity: 0; transform: translate(-50%, -20px); }
+      10%, 90% { opacity: 1; transform: translate(-50%, 0); }
+      100% { opacity: 0; transform: translate(-50%, -20px); }
+    }
   </style>
 </head>
-<body class="flex items-center justify-center min-h-screen font-sans">
+<body class="flex items-center justify-center min-h-screen font-sans relative">
 
-  <div class="glass w-full max-w-lg p-8 text-white">
-    <div class="flex flex-col items-center mb-6">
+  <div class="glass w-full max-w-lg p-8 text-white relative">
+
+    <!-- ✅ Toast appears above the logo -->
+    {% if form.errors %}
+      <div id="toast" class="toast">
+        ⚠️ <strong>Error:</strong><br>
+        {% for field in form %}
+          {% for error in field.errors %}
+            {{ field.label }} - {{ error }}<br>
+          {% endfor %}
+        {% endfor %}
+        {% for error in form.non_field_errors %}
+          {{ error }}<br>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="flex flex-col items-center mb-6 mt-6">
       <img src="{% static 'users/images/logo.jpg' %}" alt="Logo"
            class="w-35 h-35 mb-4 rounded-full border-4">
     </div>
 
-    <h2 class="text-center text-xl font-bold mb-6 text-white-900">Create Your Account</h2>
+    <h2 class="text-center text-xl font-bold mb-6 text-white">Create Your Account</h2>
 
     <form method="post" class="space-y-4" id="signup-form">
       {% csrf_token %}
@@ -40,9 +82,6 @@
                value="{{ form.username.value|default_if_none:'' }}"
                placeholder="Username"
                class="w-full px-4 py-2 rounded-lg text-black bg-white/90 focus:bg-white/50 placeholder-black/60 focus:outline-none focus:ring-2 focus:ring-yellow-300">
-        {% if form.username.errors %}
-          <p class="text-red-500 text-sm">{{ form.username.errors|striptags }}</p>
-        {% endif %}
       </div>
 
       <!-- Email -->
@@ -51,9 +90,6 @@
                value="{{ form.email.value|default_if_none:'' }}"
                placeholder="Email"
                class="w-full px-4 py-2 rounded-lg text-black bg-white/90 focus:bg-white/50 placeholder-black/60 focus:outline-none focus:ring-2 focus:ring-yellow-300">
-        {% if form.email.errors %}
-          <p class="text-red-500 text-sm">{{ form.email.errors|striptags }}</p>
-        {% endif %}
       </div>
 
       <!-- First & Middle Name -->
@@ -76,7 +112,7 @@
                class="px-4 py-2 rounded-lg text-black bg-white/90 focus:bg-white/50 placeholder-black/60 focus:outline-none focus:ring-2 focus:ring-yellow-300">
         <input type="text" name="student_id"
                value="{{ form.student_id.value|default_if_none:'' }}"
-               placeholder="Student ID"
+               placeholder="ID Number"
                class="px-4 py-2 rounded-lg text-black bg-white/90 focus:bg-white/50 placeholder-black/60 focus:outline-none focus:ring-2 focus:ring-yellow-300">
       </div>
 
@@ -93,44 +129,36 @@
             </option>
           {% endfor %}
         </select>
-        {% if form.program.errors %}
-          <p class="text-red-500 text-sm">{{ form.program.errors|striptags }}</p>
-        {% endif %}
       </div>
       {% endif %}
 
       <!-- Major Dropdown -->
-   {% if form.major %}
-<div>
-  <select name="major" id="major-select"
-          class="w-full px-4 py-2 rounded-lg text-black bg-white/90 focus:bg-white/50 placeholder-black/60 focus:outline-none focus:ring-2 focus:ring-yellow-300"
-          {% if not has_major %}disabled{% endif %}>
-    {% if has_major %}
-      <option value="">Select Major</option>
-      {% for option in form.major.field.queryset %}
-        <option value="{{ option.id }}"
-          {% if form.major.value|stringformat:"s" == option.id|stringformat:"s" %}selected{% endif %}>
-          {{ option.name }}
-        </option>
-      {% endfor %}
-    {% else %}
-      <option value="">No Major</option>
-    {% endif %}
-  </select>
-  {% if form.major.errors %}
-    <p class="text-red-500 text-sm">{{ form.major.errors|striptags }}</p>
-  {% endif %}
-</div>
-{% endif %}
+      {% if form.major %}
+      <div>
+        <select name="major" id="major-select"
+                class="w-full px-4 py-2 rounded-lg text-black bg-white/90 focus:bg-white/50 focus:outline-none focus:ring-2 focus:ring-yellow-300"
+                {% if not has_major %}disabled{% endif %}>
+          {% if has_major %}
+            <option value="">Select Major</option>
+            {% for option in form.major.field.queryset %}
+              <option value="{{ option.id }}"
+                {% if form.major.value|stringformat:"s" == option.id|stringformat:"s" %}selected{% endif %}>
+                {{ option.name }}
+              </option>
+            {% endfor %}
+          {% else %}
+            <option value="">No Major</option>
+          {% endif %}
+        </select>
+      </div>
+      {% endif %}
 
-
-      <!-- Password -->
+      <!-- Passwords -->
       <input type="password" name="password1" placeholder="Password"
-             class="w-full px-4 py-2 rounded-lg text-black bg-white/90 focus:bg-white/50 placeholder-black/60 focus:outline-none focus:ring-2 focus:ring-yellow-300">
+             class="w-full px-4 py-2 rounded-lg text-black bg-white/90 focus:bg-white/50 focus:ring-2 focus:ring-yellow-300">
 
-      <!-- Confirm Password -->
       <input type="password" name="password2" placeholder="Confirm Password"
-             class="w-full px-4 py-2 rounded-lg text-black bg-white/90 focus:bg-white/50 placeholder-black/60 focus:outline-none focus:ring-2 focus:ring-yellow-300">
+             class="w-full px-4 py-2 rounded-lg text-black bg-white/90 focus:bg-white/50 focus:ring-2 focus:ring-yellow-300">
 
       <!-- Submit -->
       <button type="submit"
@@ -141,57 +169,55 @@
 
     <div class="text-center mt-6">
       <p>Already have an account?
-        <a href="{% url 'login' %}" class="text-green-700 font-semibold hover:underline">Log in</a>
+        <a href="{% url 'login' %}" class="text-green-400 font-semibold hover:underline">Log in</a>
       </p>
     </div>
   </div>
 
   <script>
-document.addEventListener('DOMContentLoaded', function() {
-  const programSelect = document.getElementById('program-select');
-  const majorSelect = document.getElementById('major-select');
-
-  if (!programSelect || !majorSelect) return;
-
-  programSelect.addEventListener('change', function() {
-    const programId = this.value;
-
-    // Reset majors immediately while loading
-    majorSelect.innerHTML = '<option>Loading...</option>';
-    majorSelect.disabled = true;
-
-    if (!programId) {
-      majorSelect.innerHTML = '<option value="">N/A</option>';
-      majorSelect.disabled = true;
-      return;
+  document.addEventListener('DOMContentLoaded', function() {
+    const toast = document.getElementById('toast');
+    if (toast) {
+      setTimeout(() => toast.remove(), 4000); // auto remove after 4s
     }
 
-    // ✅ AJAX request to get majors for the selected program
+    const programSelect = document.getElementById('program-select');
+    const majorSelect = document.getElementById('major-select');
+    if (!programSelect || !majorSelect) return;
+
+    programSelect.addEventListener('change', function() {
+      const programId = this.value;
+      majorSelect.innerHTML = '<option>Loading...</option>';
+      majorSelect.disabled = true;
+
+      if (!programId) {
+        majorSelect.innerHTML = '<option value="">N/A</option>';
+        return;
+      }
+
       fetch(`/users/ajax/load-majors/?program_id=${programId}`)
-
-      .then(response => response.json())
-      .then(data => {
-        majorSelect.innerHTML = '';
-
-        if (data.majors.length === 0) {
-          majorSelect.innerHTML = '<option value="">N/A</option>';
-          majorSelect.disabled = true;
-        } else {
-          data.majors.forEach(major => {
-            const option = document.createElement('option');
-            option.value = major.id;
-            option.textContent = major.name;
-            majorSelect.appendChild(option);
-          });
-          majorSelect.disabled = false;
-        }
-      })
-      .catch(() => {
-        majorSelect.innerHTML = '<option value="">Error loading majors</option>';
-      });
+        .then(response => response.json())
+        .then(data => {
+          majorSelect.innerHTML = '';
+          if (data.majors.length === 0) {
+            majorSelect.innerHTML = '<option value="">N/A</option>';
+            majorSelect.disabled = true;
+          } else {
+            data.majors.forEach(major => {
+              const option = document.createElement('option');
+              option.value = major.id;
+              option.textContent = major.name;
+              majorSelect.appendChild(option);
+            });
+            majorSelect.disabled = false;
+          }
+        })
+        .catch(() => {
+          majorSelect.innerHTML = '<option>Error loading majors</option>';
+        });
+    });
   });
-});
-</script>
+  </script>
 
 </body>
 </html>

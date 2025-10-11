@@ -13,8 +13,8 @@ EMAIL_HOST = os.environ.get("EMAIL_HOST", "smtp.gmail.com")
 EMAIL_PORT = int(os.environ.get("EMAIL_PORT", 587))
 
 
-EMAIL_HOST_USER = ""
-EMAIL_HOST_PASSWORD = ""
+EMAIL_HOST_USER = "emaristela2214@iskwela.psau.edu.ph"
+EMAIL_HOST_PASSWORD = "ezylpqznfcijeadz"
 
 EMAIL_USE_TLS = True
 DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
@@ -24,7 +24,7 @@ IMAP_HOST = os.environ.get("IMAP_HOST", "imap.gmail.com")
 IMAP_PORT = int(os.environ.get("IMAP_PORT", 993))
 INBOX_EMAIL_ACCOUNT = EMAIL_HOST_USER
 INBOX_EMAIL_PASSWORD = EMAIL_HOST_PASSWORD
-SITE_BASE_URL = "http://127.0.0.1:8000"
+SITE_BASE_URL = "https://psaugsrepository.com"
 
 
 
@@ -38,8 +38,8 @@ PROJECT_ROOT = BASE_DIR.parent
 
 
 SECRET_KEY = 'django-insecure-ku54vn!s-n!bcdd7+*qgp96(%)mf9x#&l9vs+re32ph-2$63#v'
-DEBUG = True
-ALLOWED_HOSTS = []
+DEBUG = True #hosting true - false
+ALLOWED_HOSTS = ['psaugsrepository.com','www.psaugsrepository.com','72.60.211.220']
 
 
 
@@ -81,8 +81,8 @@ MIDDLEWARE = [
 
 
 # URL / WSGI CONFIGURATION
-LOGIN_REDIRECT_URL = "home"   # change to your main page
-LOGOUT_REDIRECT_URL = "landing"  #balik landing after logout
+LOGIN_REDIRECT_URL = "home"  
+LOGOUT_REDIRECT_URL = "landing" 
 
 
 ROOT_URLCONF = 'Repository.urls'
@@ -116,7 +116,7 @@ DATABASES = {
         'ENGINE': 'django.db.backends.mysql',
         'NAME': 'repository',
         'USER': 'root',
-        'PASSWORD': '',
+        'PASSWORD': 'StrongPassword123!',
         'PORT': '3306',
         'HOST': 'localhost'
     }
